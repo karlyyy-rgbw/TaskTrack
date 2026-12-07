@@ -3,6 +3,10 @@ FROM php:8.4-apache-bookworm
 ENV PORT=10000
 WORKDIR /var/www/html
 
+# Render mounts runtime secret files with access for group 1000.
+RUN (getent group 1000 >/dev/null || groupadd --gid 1000 render-secrets) \
+    && usermod --append --groups 1000 www-data
+
 RUN docker-php-ext-install pdo_mysql \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && printf '%s\n' 'Listen ${PORT}' > /etc/apache2/ports.conf \
