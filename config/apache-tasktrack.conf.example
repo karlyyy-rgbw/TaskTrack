@@ -1,0 +1,11 @@
+# Include from httpd.conf after replacing this path with the TaskTrack folder.
+# httpd.conf must load XAMPP's PHP module and mod_alias.
+Alias /tasktrack "C:/Users/YourName/Downloads/TaskTrack/public"
+
+<Directory "C:/Users/YourName/Downloads/TaskTrack/public">
+    AllowOverride None
+    Options -Indexes -ExecCGI -Includes
+    DirectoryIndex index.php
+    AcceptPathInfo Off
+    Require local
+</Directory>

@@ -1,0 +1,13 @@
+/config/local.php
+/storage/*
+!/storage/.gitkeep
+/vendor/
+node_modules/
+/.phpunit.result.cache
+/playwright-report/
+/test-results/
+*.phar
+.env
+.env.*
+*.pem
+*.key

@@ -1,0 +1,11 @@
+{
+  "name": "tasktrack-browser-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test workflow.test.cjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright": "1.65.2"
+  }
+}

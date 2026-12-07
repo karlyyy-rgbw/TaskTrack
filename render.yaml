@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: tasktrack
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /
+    envVars:
+      - key: TASKTRACK_DB_HOST
+        sync: false
+      - key: TASKTRACK_DB_PORT
+        sync: false
+      - key: TASKTRACK_DB_NAME
+        value: tasktrack
+      - key: TASKTRACK_DB_USER
+        sync: false
+      - key: TASKTRACK_DB_PASSWORD
+        sync: false
