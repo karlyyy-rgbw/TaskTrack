@@ -27,10 +27,16 @@ final class Database
                 PDO::ATTR_TIMEOUT => 4,
             ];
             $ca = $config['ssl_ca'] ?? '';
-            $pem = trim($config['ssl_ca_pem'] ?? '');
+            $pem = trim(str_replace(['\\r\\n', '\\n'], "\n", $config['ssl_ca_pem'] ?? ''));
+            $host = trim($config['host']);
+            $port = trim((string) $config['port']);
             $temporaryCa = null;
             try {
                 if ($pem !== '') {
+                    if (@openssl_x509_read($pem) === false) {
+                        error_log('TaskTrack database connection: TASKTRACK_DB_SSL_CA_PEM does not contain a readable certificate.');
+                        throw new PDOException('Invalid database CA certificate text.');
+                    }
                     $temporaryCa = tmpfile();
                     if ($temporaryCa === false || fwrite($temporaryCa, $pem . "\n") !== strlen($pem) + 1 || !fflush($temporaryCa)) {
                         throw new PDOException('Could not prepare the database CA certificate.');
@@ -45,12 +51,17 @@ final class Database
                     $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
                 }
 
-                $pdo = new PDO(
-                    "mysql:host={$config['host']};port={$config['port']};dbname={$config['name']};charset=utf8mb4",
-                    $config['user'],
-                    $config['password'],
-                    $options
-                );
+                try {
+                    $pdo = new PDO(
+                        "mysql:host={$host};port={$port};dbname={$config['name']};charset=utf8mb4",
+                        $config['user'],
+                        $config['password'],
+                        $options
+                    );
+                } catch (PDOException $exception) {
+                    self::logConnectionFailure($exception);
+                    throw $exception;
+                }
             } finally {
                 if (is_resource($temporaryCa)) {
                     fclose($temporaryCa);
@@ -67,5 +78,24 @@ final class Database
         }
 
         return $this->pdo;
+    }
+
+    private static function logConnectionFailure(PDOException $exception): void
+    {
+        $message = strtolower($exception->getMessage());
+        $reason = match (true) {
+            str_contains($message, 'getaddrinfo'), str_contains($message, 'name or service not known'),
+                str_contains($message, 'no such host') => 'hostname lookup failed',
+            str_contains($message, 'no such file or directory') => 'local socket unavailable; check TASKTRACK_DB_HOST',
+            str_contains($message, 'connection refused'), str_contains($message, 'actively refused') => 'remote port refused the connection',
+            str_contains($message, 'timed out'), str_contains($message, 'timeout') => 'connection timed out',
+            str_contains($message, 'unreachable'), str_contains($message, 'no route to host') => 'network route unavailable',
+            str_contains($message, 'ssl'), str_contains($message, 'tls'), str_contains($message, 'certificate') => 'TLS negotiation failed',
+            str_contains($message, 'access denied') => 'MySQL rejected credentials or access to the database',
+            str_contains($message, 'unknown database') => 'database name was not found',
+            default => 'connection failed during setup',
+        };
+
+        error_log('TaskTrack database connection: ' . $reason . '.');
     }
 }
