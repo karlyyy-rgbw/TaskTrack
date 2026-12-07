@@ -27,20 +27,36 @@ final class Database
                 PDO::ATTR_TIMEOUT => 4,
             ];
             $ca = $config['ssl_ca'] ?? '';
-            if ($ca !== '') {
-                if (!is_file($ca) || !is_readable($ca)) {
-                    throw new PDOException('The database CA certificate is missing or unreadable.');
+            $pem = trim($config['ssl_ca_pem'] ?? '');
+            $temporaryCa = null;
+            try {
+                if ($pem !== '') {
+                    $temporaryCa = tmpfile();
+                    if ($temporaryCa === false || fwrite($temporaryCa, $pem . "\n") !== strlen($pem) + 1 || !fflush($temporaryCa)) {
+                        throw new PDOException('Could not prepare the database CA certificate.');
+                    }
+                    $ca = stream_get_meta_data($temporaryCa)['uri'];
                 }
-                $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
-                $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+                if ($ca !== '') {
+                    if (!is_file($ca) || !is_readable($ca)) {
+                        throw new PDOException('The database CA certificate is missing or unreadable.');
+                    }
+                    $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+                    $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+                }
+
+                $pdo = new PDO(
+                    "mysql:host={$config['host']};port={$config['port']};dbname={$config['name']};charset=utf8mb4",
+                    $config['user'],
+                    $config['password'],
+                    $options
+                );
+            } finally {
+                if (is_resource($temporaryCa)) {
+                    fclose($temporaryCa);
+                }
             }
 
-            $pdo = new PDO(
-                "mysql:host={$config['host']};port={$config['port']};dbname={$config['name']};charset=utf8mb4",
-                $config['user'],
-                $config['password'],
-                $options
-            );
             if ($ca !== '' && !$pdo->query("SHOW SESSION STATUS LIKE 'Ssl_cipher'")->fetchColumn(1)) {
                 throw new PDOException('The database connection did not negotiate TLS.');
             }

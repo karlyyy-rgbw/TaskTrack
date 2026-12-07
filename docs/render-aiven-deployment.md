@@ -58,4 +58,6 @@ The last command shows `assignments` and `users`.
 
 If the site loads but signup reports temporary unavailability, check the host, port, `tasktrack_app` grants, and the exact secret-file name. If you enabled an IP filter on Aiven, include the Render service's outbound ranges. A Render restart can expire login sessions, while Aiven retains the assignments. [Render outbound IP ranges](https://render.com/docs/outbound-ip-addresses), [Render Free service limits](https://render.com/docs/free).
 
+If Apache cannot read the CA secret file, add an environment variable called `TASKTRACK_DB_SSL_CA_PEM` in Render. Paste the full Aiven CA certificate, including the BEGIN and END lines, directly into the value field. The application uses that certificate for the verified database connection when the variable is set. Apply the change with **Save and deploy**. [Render environment variables](https://render.com/docs/configure-environment-variables).
+
 The PHP and Chromium checks passed locally against MySQL 8.4 over TLS. The first Docker build and hosted registration test run through your Render account. [Local verification](final-test-report.md#render-and-aiven-preparation).

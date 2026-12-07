@@ -22,6 +22,7 @@ final class Config
             'user' => 'TASKTRACK_DB_USER',
             'password' => 'TASKTRACK_DB_PASSWORD',
             'ssl_ca' => 'TASKTRACK_DB_SSL_CA',
+            'ssl_ca_pem' => 'TASKTRACK_DB_SSL_CA_PEM',
         ];
         foreach ($environment as $key => $variable) {
             $value = getenv($variable);
